@@ -32,8 +32,12 @@ The tool does not turn USB debugging on or off for you.
 
 ## Start the Tool
 
-1. Keep all the files in this folder together. If you downloaded a ZIP,
-   extract it first.
+1. Download all four tool files into the same folder:
+   `Start-Mapping.cmd`, `REV-DS-XboxX-Mapping.ps1`,
+   `Fix-Xbox-DriverHub.ps1`, and `Test-Status.ps1`. The app needs the launcher
+   and the two app scripts; `Test-Status.ps1` is an optional hardware-free
+   check. If you downloaded a ZIP, extract it first and keep all four files
+   together.
 2. Double-click `Start-Mapping.cmd`.
 3. The app checks whether ADB is installed and whether an authorized Driver
    Hub is connected by USB. If it cannot find ADB, click **Locate ADB** and
