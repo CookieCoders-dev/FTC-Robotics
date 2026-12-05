@@ -19,7 +19,7 @@ Windows setup:
 4. Follow the prompts. ADB root may briefly disconnect USB; reconnect the
    Driver Hub if instructed. The script reboots the Driver Hub, not the robot.
 5. In the Driver Station remove any conflicting Gamepad Type Override.
-   Bind with Start+A and use Utilities > Test Gamepad to verify both sticks,
+   Bind with Start+A and use Utility Modes > Test Gamepad to verify both sticks,
    triggers, and buttons separately before driving.
 
 The file is on the Driver Hub's data partition and can be removed by a factory

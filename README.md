@@ -3,11 +3,43 @@ Tools for FIRST Robotics members.
 
 ## REV-DS-XboxX-Mapping
 
-The [PowerShell script](windows/REV-DS-XboxX-Mapping/Fix-Xbox-DriverHub.ps1)
-installs a device-specific layout for a wired Xbox Series controller on a
-debug-enabled REV Driver Hub. See the script for setup, safety checks, and
-removal instructions. This is an unsupported customization; check current
-FIRST competition rules with officials.
+**Start here:** On Windows, open `windows\REV-DS-XboxX-Mapping` and
+double-click `Start-Mapping.cmd`. If you downloaded a ZIP, extract it first
+and keep all the files together. If Windows blocks the app, ask a mentor
+for help.
+
+1. Keep the robot disabled. Turn on the REV Driver Hub (Driver Station).
+   Connect its **USB-C port** to the computer with a USB data cable.
+   Plug the Xbox Series X/S controller into a USB-A port on the Driver Hub.
+2. On the Driver Hub, open the Android **Settings** app. Find **Developer
+   options**, often under **System**. If it is missing, find **Build number**
+   under **About device** or **About phone** and tap it seven times; then
+   return to **Settings** and open **Developer options**. The names and
+   locations can vary by version.
+3. Turn on **Developer options** if needed, then turn on **USB debugging**.
+   If asked to allow USB debugging for this computer, tap **Allow** only if
+   you trust the computer.
+4. In the app, click **Refresh**. When the Driver Hub is detected, click
+   **Copy Mapping**. Read the new window, type `YES` when asked, and press
+   Enter. Follow any reconnect prompts and wait for the hub to reboot.
+5. With the robot disabled, remove any conflicting **Gamepad Type Override**
+   in Driver Station, bind with **Start + A**, and check the sticks,
+   triggers, and buttons under **Utility Modes > Test Gamepad**. Menu names
+   may vary by version.
+6. When finished, return to **Settings > Developer options** on the
+   Driver Hub and turn **USB debugging** off. The app does not do this for you.
+
+The [installer](windows/REV-DS-XboxX-Mapping/Fix-Xbox-DriverHub.ps1)
+performs its own checks and confirmation, requires a debug-enabled Driver Hub
+that permits ADB root, and reboots the hub. See it for removal instructions.
+
+The GUI checks standard Android SDK locations and PATH for ADB, then offers
+to locate `adb.exe` manually. Its Android Studio button uses winget when
+available, or offers the official download page. Android Studio's SDK
+Manager may still need to install Android SDK Platform Tools. Refresh the
+GUI after installation; a mapping status may be unknown if the hub does not
+permit ADB to read the mapping location. This is an unsupported customization;
+check current FIRST competition rules with officials.
 
 ## FTC Reconnect (Android)
 
