@@ -1,6 +1,14 @@
 # FTC-Robotics
 Tools for FIRST Robotics members.
 
+## Xbox Driver Hub mapping (Windows)
+
+The [PowerShell script](windows/xbox-driver-hub/Fix-Xbox-DriverHub.ps1)
+installs a device-specific layout for a wired Xbox Series controller on a
+debug-enabled REV Driver Hub. See the script for setup, safety checks, and
+removal instructions. This is an unsupported customization; check current
+FIRST competition rules with officials.
+
 ## FTC Reconnect (Android)
 
 Source: `android/ftc-reconnect`
