@@ -31,7 +31,8 @@ for help.
 
 The [installer](windows/REV-DS-XboxX-Mapping/Fix-Xbox-DriverHub.ps1)
 performs its own checks and confirmation, requires a debug-enabled Driver Hub
-that permits ADB root, and reboots the hub. See it for removal instructions.
+that permits ADB root, and reboots the hub. Use **Remove Mapping** in the GUI
+to remove the matching layout.
 
 The GUI checks standard Android SDK locations and PATH for ADB, then offers
 to locate `adb.exe` manually. Its Android Studio button uses winget when
