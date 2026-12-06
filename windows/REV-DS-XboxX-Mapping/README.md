@@ -5,6 +5,8 @@ Hub. It copies a matching Android controller layout onto the Driver Hub. This
 is **unofficial and unsupported**; use it at your own risk and ask a mentor to
 check current FIRST rules.
 
+![Xbox Series X/S controller setup window](mapping-gui.png)
+
 ## Before You Start
 
 - Ask a mentor to help. Keep the robot disabled while setting this up and
@@ -88,28 +90,13 @@ After the Driver Hub restarts, keep the robot disabled:
 
 ### Remove the Mapping
 
-Only remove the mapping if a mentor confirms it is the right action. Connect
-only the intended Driver Hub. Replace `SERIAL` with its ADB serial. Check that
-the connected device is the Driver Hub before continuing:
+Ask a mentor before removing the mapping. Connect the intended Driver Hub via
+USB-C, enable USB debugging, and approve this computer. Open the app and click
+**Refresh**, then **Remove Mapping**. Confirm the warning, read the PowerShell
+window, and type `YES` to continue. Follow any reconnect prompts and wait for
+the Driver Hub to reboot. Turn **USB debugging** off when finished.
 
-```powershell
-adb -s SERIAL shell getprop ro.product.model
-```
-
-Continue only if the result is `Driver Hub`. Then request ADB root. The hub
-may briefly disconnect; wait for it to reconnect:
-
-```powershell
-adb -s SERIAL root
-adb -s SERIAL shell id
-```
-
-Continue only if the result includes `uid=0(root)`. Then remove **only** the
-Xbox-specific file and reboot:
-
-```powershell
-adb -s SERIAL shell rm /data/system/devices/keylayout/Vendor_045e_Product_0b12.kl
-adb -s SERIAL reboot
-```
-
-Do not remove any other key layout.
+The tool checks the device and ADB root, and removes only the Xbox-specific
+file if it matches the built-in layout. If it differs or cannot be compared,
+the tool refuses to remove it. If a failure happens after ADB root is requested,
+reboot the Driver Hub to leave root mode.

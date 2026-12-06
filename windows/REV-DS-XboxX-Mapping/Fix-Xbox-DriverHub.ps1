@@ -27,16 +27,15 @@ reset or reflash. Android/REV updates may alter or remove it. This is an
 unsupported customization; check current FIRST competition rules with officials.
 Rebooting also returns ADB to normal non-root mode on the observed hub.
 
-To undo, connect only the intended Driver Hub, run adb root, and after confirming
-its identity remove ONLY this file:
-  adb -s SERIAL shell rm /data/system/devices/keylayout/Vendor_045e_Product_0b12.kl
-Then reboot the Driver Hub. Do not remove any other key layout.
+To undo, use Remove Mapping in the GUI. It only removes a mapping that matches
+the built-in Xbox layout, then reboots the Driver Hub.
 #>
 
 [CmdletBinding()]
 param(
     [string]$AdbPath = "adb",
-    [string]$Serial
+    [string]$Serial,
+    [switch]$Remove
 )
 
 $ErrorActionPreference = "Stop"
@@ -65,6 +64,34 @@ function Wait-ForHub {
         Start-Sleep -Seconds 2
     }
     return $false
+}
+
+function Remove-MatchingMapping {
+    $removeScript = @'
+set -e
+src=/system/usr/keylayout/Vendor_045e_Product_02ea.kl
+dest=/data/system/devices/keylayout/Vendor_045e_Product_0b12.kl
+if [ -L "$dest" ]; then
+  echo "Target is a symbolic link; refusing to remove it." >&2
+  exit 1
+elif [ ! -e "$dest" ]; then
+  echo "No mapping exists at the target path."
+elif [ ! -f "$dest" ]; then
+  echo "Target is not a regular file; refusing to remove it." >&2
+  exit 1
+elif ! cmp -s "$src" "$dest"; then
+  echo "Mapping differs or cannot be compared; refusing to remove it." >&2
+  exit 1
+else
+  rm "$dest"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    echo "Mapping removal verification failed." >&2
+    exit 1
+  fi
+  echo "Matching Xbox mapping removed."
+fi
+'@
+    return Invoke-Adb @("-s", $Serial, "shell", $removeScript)
 }
 
 try {
@@ -96,28 +123,34 @@ try {
         throw "This Driver Hub does not report a debug-enabled OS; adb root may not work. No changes made."
     }
     $os = Invoke-Adb @("-s", $Serial, "shell", "getprop", "ro.driverhub.os.version")
-    $mapping = Invoke-Adb @("-s", $Serial, "shell", "cat", $source)
-    $required = @(
-        '^\s*axis\s+0x00\s+X(\s|$)',
-        '^\s*axis\s+0x01\s+Y(\s|$)',
-        '^\s*axis\s+0x03\s+Z(\s|$)',
-        '^\s*axis\s+0x04\s+RZ(\s|$)',
-        '^\s*axis\s+0x02\s+LTRIGGER(\s|$)',
-        '^\s*axis\s+0x05\s+RTRIGGER(\s|$)',
-        '^\s*key\s+304\s+BUTTON_A(\s|$)',
-        '^\s*key\s+305\s+BUTTON_B(\s|$)',
-        '^\s*key\s+307\s+BUTTON_X(\s|$)',
-        '^\s*key\s+308\s+BUTTON_Y(\s|$)',
-        '^\s*key\s+315\s+BUTTON_START(\s|$)'
-    )
-    foreach ($pattern in $required) {
-        if ($mapping -notmatch "(?m)$pattern") {
-            throw "The built-in Xbox layout differs from the expected mapping. No changes made. Missing: $pattern"
+    if (-not $Remove) {
+        $mapping = Invoke-Adb @("-s", $Serial, "shell", "cat", $source)
+        $required = @(
+            '^\s*axis\s+0x00\s+X(\s|$)',
+            '^\s*axis\s+0x01\s+Y(\s|$)',
+            '^\s*axis\s+0x03\s+Z(\s|$)',
+            '^\s*axis\s+0x04\s+RZ(\s|$)',
+            '^\s*axis\s+0x02\s+LTRIGGER(\s|$)',
+            '^\s*axis\s+0x05\s+RTRIGGER(\s|$)',
+            '^\s*key\s+304\s+BUTTON_A(\s|$)',
+            '^\s*key\s+305\s+BUTTON_B(\s|$)',
+            '^\s*key\s+307\s+BUTTON_X(\s|$)',
+            '^\s*key\s+308\s+BUTTON_Y(\s|$)',
+            '^\s*key\s+315\s+BUTTON_START(\s|$)'
+        )
+        foreach ($pattern in $required) {
+            if ($mapping -notmatch "(?m)$pattern") {
+                throw "The built-in Xbox layout differs from the expected mapping. No changes made. Missing: $pattern"
+            }
         }
     }
 
     Write-Host "Target: REV Driver Hub $Serial, OS $os"
-    Write-Host "This installs $target and reboots the Driver Hub; no factory reset."
+    if ($Remove) {
+        Write-Host "This removes the matching $target and reboots the Driver Hub; no factory reset."
+    } else {
+        Write-Host "This installs $target and reboots the Driver Hub; no factory reset."
+    }
     if ((Read-Host "Type YES to continue") -cne "YES") {
         Write-Host "Cancelled; no changes made."
         return
@@ -136,16 +169,18 @@ try {
     }
     $identity = Invoke-Adb @("-s", $Serial, "shell", "id")
     if ($identity -notmatch '^uid=0\(root\)') {
-        throw "ADB root unavailable (exit $rootExit). No layout was installed."
+        throw "ADB root unavailable (exit $rootExit). No layout was changed."
     }
     $model = Invoke-Adb @("-s", $Serial, "shell", "getprop", "ro.product.model")
     if ($model -ne "Driver Hub") {
         throw "Device identity changed after ADB restarted; stopping."
     }
 
-    # Never overwrite an existing different file. noclobber protects the
-    # absent-file check against an accidental replacement.
-    $install = @'
+    if ($Remove) {
+        Write-Host (Remove-MatchingMapping)
+    } else {
+        # Never overwrite a different file; noclobber protects the absent-file check.
+        $install = @'
 set -e
 src=/system/usr/keylayout/Vendor_045e_Product_02ea.kl
 dest=/data/system/devices/keylayout/Vendor_045e_Product_0b12.kl
@@ -162,7 +197,8 @@ else
   echo "Mapping installed and matches the built-in layout."
 fi
 '@
-    Write-Host (Invoke-Adb @("-s", $Serial, "shell", $install))
+        Write-Host (Invoke-Adb @("-s", $Serial, "shell", $install))
+    }
 
     Write-Host "Rebooting the Driver Hub to reload the layout and leave root mode."
     [void](Invoke-Adb @("-s", $Serial, "reboot"))
@@ -186,13 +222,17 @@ fi
         throw "ADB is still running as root after reboot. Stop and investigate before continuing."
     }
     $rootRequested = $false
-    $inputState = Invoke-Adb @("-s", $Serial, "shell", "dumpsys", "input")
-    if ($inputState -match [regex]::Escape($target)) {
-        Write-Host "Android loaded the new controller layout after reboot."
+    if ($Remove) {
+        Write-Host "Removal complete. The Driver Hub has rebooted."
     } else {
-        Write-Warning "Layout file was installed, but Android has not shown it as loaded. Reconnect the controller and check dumpsys input."
+        $inputState = Invoke-Adb @("-s", $Serial, "shell", "dumpsys", "input")
+        if ($inputState -match [regex]::Escape($target)) {
+            Write-Host "Android loaded the new controller layout after reboot."
+        } else {
+            Write-Warning "Layout file was installed, but Android has not shown it as loaded. Reconnect the controller and check dumpsys input."
+        }
+        Write-Host "Next: remove any conflicting DS Gamepad Type Override and run Test Gamepad with the robot disabled."
     }
-    Write-Host "Next: remove any conflicting DS Gamepad Type Override and run Test Gamepad with the robot disabled."
 } catch {
     if ($rootRequested) {
         Write-Warning "ADB root may still be active. Reboot the Driver Hub before leaving it connected."

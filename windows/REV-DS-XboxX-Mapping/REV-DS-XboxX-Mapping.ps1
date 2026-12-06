@@ -159,6 +159,8 @@ Keep the robot disabled. Ask a mentor to help.
 
 5. When the Driver Hub is detected, click **Copy Mapping**. A window opens: read the instructions, type YES when asked, and press Enter. The Driver Hub will reboot. Follow any reconnect prompts and wait for it to finish.
 
+To undo this change later, connect the Driver Hub again and click **Remove Mapping**. It removes only a matching layout and reboots the Driver Hub. Ask a mentor for help if the layout differs.
+
 6. With the robot still disabled, remove any conflicting **Gamepad Type Override** in Driver Station, bind with Start + A, and check sticks, triggers, and buttons in **Utility Modes** > **Test Gamepad**. Menu names may vary by version.
 
 7. When finished, on the Driver Hub open **Settings** > **Developer options** (possibly under **System**) and turn OFF **USB debugging**. The tool does not turn it off for you.
@@ -204,28 +206,32 @@ $form.Controls.Add($mappingLabel)
 
 $notice = New-Object System.Windows.Forms.Label
 $notice.SetBounds(20, 553, 720, 28)
-$notice.Text = '3. Ready? Click Copy Mapping and follow the instructions in the new window.'
+$notice.Text = '3. Choose Copy Mapping or Remove Mapping and follow the new window.'
 $notice.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
 $form.Controls.Add($notice)
 
 $refresh = New-Object System.Windows.Forms.Button
 $refresh.Text = 'Refresh'
-$refresh.SetBounds(20, 590, 110, 40)
+$refresh.SetBounds(20, 590, 95, 40)
 $form.Controls.Add($refresh)
 $browse = New-Object System.Windows.Forms.Button
 $browse.Text = 'Locate ADB...'
-$browse.SetBounds(140, 590, 125, 40)
+$browse.SetBounds(125, 590, 110, 40)
 $form.Controls.Add($browse)
 $install = New-Object System.Windows.Forms.Button
 $install.Text = 'Copy Mapping...'
-$install.SetBounds(275, 590, 150, 40)
+$install.SetBounds(245, 590, 125, 40)
 $install.BackColor = [System.Drawing.Color]::FromArgb(28, 102, 171)
 $install.ForeColor = [System.Drawing.Color]::White
 $install.FlatStyle = 'Flat'
 $form.Controls.Add($install)
+$remove = New-Object System.Windows.Forms.Button
+$remove.Text = 'Remove Mapping...'
+$remove.SetBounds(380, 590, 150, 40)
+$form.Controls.Add($remove)
 $studio = New-Object System.Windows.Forms.Button
 $studio.Text = 'Get Android Studio...'
-$studio.SetBounds(435, 590, 170, 40)
+$studio.SetBounds(540, 590, 190, 40)
 $form.Controls.Add($studio)
 $form.ActiveControl = $refresh
 
@@ -244,6 +250,7 @@ function Select-Adb {
 function Refresh-Status {
     $script:hubSerial = $null
     $install.Enabled = $false
+    $remove.Enabled = $false
     $hubLabel.Text = 'Driver Hub: not checked.'
     $mappingLabel.Text = 'Mapping: not checked.'
     if (-not $script:adbPath) { $script:adbPath = Find-Adb }
@@ -267,6 +274,7 @@ function Refresh-Status {
                 $mappingLabel.Text += ' Close the installer window before starting it again.'
             } else {
                 $install.Enabled = $true
+                $remove.Enabled = $true
             }
         }
     } catch {
@@ -276,22 +284,29 @@ function Refresh-Status {
 
 $refresh.Add_Click({ Refresh-Status })
 $browse.Add_Click({ Select-Adb; Refresh-Status })
-$install.Add_Click({
+function Start-MappingOperation {
+    param([switch]$Remove)
     if (-not $script:hubSerial) { return }
+    $action = if ($Remove) { 'Remove Mapping' } else { 'Copy Mapping' }
+    $description = if ($Remove) { 'remove the matching Xbox mapping' } else { 'copy the Xbox mapping' }
     $answer = [System.Windows.Forms.MessageBox]::Show(
-        $form, 'The installer opens a PowerShell window with its own checks and confirmation. It may reboot the Driver Hub. Keep the robot disabled. Continue?',
-        'Copy Mapping', 'YesNo', 'Warning')
+        $form, "This opens a PowerShell window to $description on Driver Hub $script:hubSerial. It checks the device and asks for confirmation, then reboots the Driver Hub. Keep the robot disabled. Continue?",
+        $action, 'YesNo', 'Warning')
     if ($answer -ne [System.Windows.Forms.DialogResult]::Yes) { return }
     try {
         $arguments = @('-NoExit', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $script:installer),
             '-AdbPath', ('"{0}"' -f $script:adbPath), '-Serial', $script:hubSerial)
+        if ($Remove) { $arguments += '-Remove' }
         $script:installerProcess = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -PassThru -ErrorAction Stop
         $install.Enabled = $false
-        $mappingLabel.Text = 'Mapping: installer opened. Follow its prompts, then click Refresh.'
+        $script:remove.Enabled = $false
+        $mappingLabel.Text = 'Mapping: operation opened. Follow its prompts, then click Refresh.'
     } catch {
-        [void][System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Unable to start installer', 'OK', 'Error')
+        [void][System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Unable to start operation', 'OK', 'Error')
     }
-})
+}
+$install.Add_Click({ Start-MappingOperation })
+$remove.Add_Click({ Start-MappingOperation -Remove })
 $studio.Add_Click({
     $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     $available = $false
